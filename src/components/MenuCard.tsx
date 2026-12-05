@@ -5,19 +5,17 @@ import type { MenuItem } from "@/types";
 import { router } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ItemThumb } from "./ItemThumb";
+import { ItemImage } from "./ItemImage";
 
 type MenuCardProps = {
   item: MenuItem;
-  /** Owner has hidden the item. */
+  /** False when the owner has hidden the item. */
   available: boolean;
-  /** Shop is taking orders. */
-  shopOpen: boolean;
 };
 
-/** One row in the menu list. Opens the item screen when it can be ordered. */
-export function MenuCard({ item, available, shopOpen }: MenuCardProps) {
-  const orderable = available && shopOpen;
+/** One row in the menu list. Opens the item screen unless the item is hidden. */
+export function MenuCard({ item, available }: MenuCardProps) {
+  const orderable = available;
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,7 +31,7 @@ export function MenuCard({ item, available, shopOpen }: MenuCardProps) {
         pressed && styles.pressed,
       ]}
     >
-      <ItemThumb item={item} size={72} />
+      <ItemImage item={item} size={76} />
       <View style={styles.body}>
         <View style={[shared.row, styles.titleRow]}>
           <Text style={styles.name}>{item.thaiName}</Text>

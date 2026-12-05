@@ -1,12 +1,14 @@
 import type { MenuCategory, MenuItem } from "@/types";
 
+import { menuImages } from "./menu-images";
+
 export const categoryLabels: Record<MenuCategory, string> = {
   coffee: "กาแฟ",
   non_coffee: "ไม่ใช่กาแฟ",
   bakery: "เบเกอรี่",
 };
 
-export const menuItems: MenuItem[] = [
+const items: MenuItem[] = [
   {
     id: "brown-sugar-latte",
     name: "Brown sugar latte",
@@ -14,8 +16,6 @@ export const menuItems: MenuItem[] = [
     description: "เอสเพรสโซ นมสด และบราวน์ชูการ์หอมละมุน",
     price: 75,
     category: "coffee",
-    emoji: "☕",
-    color: "#E6C6A8",
     isPopular: true,
     customizable: true,
   },
@@ -26,8 +26,6 @@ export const menuItems: MenuItem[] = [
     description: "มัทฉะเกรดพิธีการ นมสด และความหวานพอดี",
     price: 85,
     category: "non_coffee",
-    emoji: "🍵",
-    color: "#BFD1A8",
     isPopular: true,
     customizable: true,
   },
@@ -38,8 +36,6 @@ export const menuItems: MenuItem[] = [
     description: "นมเย็นจัด ราดช็อตเอสเพรสโซเข้มข้น",
     price: 85,
     category: "coffee",
-    emoji: "🥛",
-    color: "#DCC7B0",
     isNew: true,
     customizable: true,
   },
@@ -50,8 +46,6 @@ export const menuItems: MenuItem[] = [
     description: "อเมริกาโน่เย็นกับน้ำส้มคั้นสด",
     price: 80,
     category: "coffee",
-    emoji: "🍊",
-    color: "#F4C285",
     isNew: true,
     customizable: true,
   },
@@ -62,8 +56,6 @@ export const menuItems: MenuItem[] = [
     description: "อบใหม่ทุกเช้า หอมเนยฝรั่งเศส",
     price: 65,
     category: "bakery",
-    emoji: "🥐",
-    color: "#ECCD93",
     customizable: false,
   },
   {
@@ -73,11 +65,15 @@ export const menuItems: MenuItem[] = [
     description: "เค้กกล้วยหอมเนื้อนุ่ม วอลนัตกรุบกรอบ",
     price: 70,
     category: "bakery",
-    emoji: "🍞",
-    color: "#D9BA81",
     customizable: false,
   },
 ];
+
+/** Menu items with their photos attached (when a photo exists). */
+export const menuItems: MenuItem[] = items.map((item) => ({
+  ...item,
+  image: menuImages[item.id],
+}));
 
 export const findMenuItem = (id: string | undefined) =>
   menuItems.find((item) => item.id === id);

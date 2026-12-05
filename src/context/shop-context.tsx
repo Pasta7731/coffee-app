@@ -1,6 +1,6 @@
 import { weeklyHours } from "@/data/shop";
 import { isOpenNow } from "@/lib/hours";
-import type { WeeklyHours } from "@/types";
+import type { OpenMode, WeeklyHours } from "@/types";
 import {
   createContext,
   PropsWithChildren,
@@ -16,11 +16,11 @@ type ShopContextValue = {
   now: Date;
   /** Inside opening hours right now. */
   withinHours: boolean;
-  /** Owner has paused orders. */
-  ordersPaused: boolean;
-  /** Customers can order: within hours and not paused. */
+  /** Owner's choice: follow the hours, or force open / closed. */
+  openMode: OpenMode;
+  setOpenMode: (mode: OpenMode) => void;
+  /** Shop accepts orders: forced open, or auto and within hours. */
   isOpen: boolean;
-  toggleOrdersPaused: () => void;
   isAvailable: (itemId: string) => boolean;
   toggleAvailability: (itemId: string) => void;
 };
@@ -29,7 +29,7 @@ const ShopContext = createContext<ShopContextValue | null>(null);
 
 export function ShopProvider({ children }: PropsWithChildren) {
   const [now, setNow] = useState(() => new Date());
-  const [ordersPaused, setOrdersPaused] = useState(false);
+  const [openMode, setOpenMode] = useState<OpenMode>("auto");
   const [unavailable, setUnavailable] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
@@ -45,9 +45,9 @@ export function ShopProvider({ children }: PropsWithChildren) {
       hours: weeklyHours,
       now,
       withinHours,
-      ordersPaused,
-      isOpen: withinHours && !ordersPaused,
-      toggleOrdersPaused: () => setOrdersPaused((paused) => !paused),
+      openMode,
+      setOpenMode,
+      isOpen: openMode === "open" || (openMode === "auto" && withinHours),
       isAvailable: (itemId) => !unavailable.has(itemId),
       toggleAvailability: (itemId) =>
         setUnavailable((current) => {
@@ -57,7 +57,7 @@ export function ShopProvider({ children }: PropsWithChildren) {
           return next;
         }),
     };
-  }, [now, ordersPaused, unavailable]);
+  }, [now, openMode, unavailable]);
 
   return <ShopContext value={value}>{children}</ShopContext>;
 }

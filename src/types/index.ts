@@ -1,5 +1,11 @@
 // Stored values use English keys. Thai text is only for display (see src/data).
 
+/**
+ * A bundled image (the number from require) today; later a download URL
+ * string from Firebase Storage / Firestore.
+ */
+export type MenuImage = number | string;
+
 export type MenuCategory = "coffee" | "non_coffee" | "bakery";
 
 export type MenuItem = {
@@ -10,8 +16,8 @@ export type MenuItem = {
   /** Base price in baht, before options. */
   price: number;
   category: MenuCategory;
-  emoji: string;
-  color: string;
+  /** Photo of the item; missing until the shop adds one. */
+  image?: MenuImage;
   isNew?: boolean;
   isPopular?: boolean;
   customizable: boolean;
@@ -60,6 +66,9 @@ export type DayHours = {
 export type WeeklyHours = Record<DayKey, DayHours>;
 
 export type Role = "customer" | "owner";
+
+/** auto = follow weekly hours; open / closed = owner override. */
+export type OpenMode = "auto" | "open" | "closed";
 
 export type AppUser = {
   uid: string;

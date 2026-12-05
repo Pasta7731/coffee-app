@@ -9,6 +9,8 @@ export const colors = {
   primaryDark: "#B4551A",
   primarySoft: "#FCE3CF",
   milkTea: "#D8B48C",
+  /** Image placeholder background. */
+  milkTeaSoft: "#F4E8DA",
   cream: "#FFF8EF",
   paper: "#FFFFFF",
   ink: "#4A2C1D",

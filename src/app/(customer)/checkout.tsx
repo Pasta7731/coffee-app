@@ -1,4 +1,5 @@
 import { ChoiceGroup } from "@/components/ChoiceGroup";
+import { ClosedNotice, useShopStatusText } from "@/components/ShopStatusCard";
 import { Button, SectionTitle, TextField } from "@/components/ui";
 import { useCart } from "@/context/cart-context";
 import { useShop } from "@/context/shop-context";
@@ -19,6 +20,7 @@ const diningChoices: OptionChoice<DiningOption>[] = (
 export default function CheckoutScreen() {
   const { cart, total, clearCart } = useCart();
   const { isOpen, isAvailable } = useShop();
+  const status = useShopStatusText();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
@@ -28,7 +30,7 @@ export default function CheckoutScreen() {
   const blocker = !cart.length
     ? "ตะกร้ายังว่างอยู่"
     : !isOpen
-      ? "ร้านยังไม่เปิดรับออเดอร์ตอนนี้"
+      ? `${status.title} ยืนยันออเดอร์ได้เมื่อร้านเปิด (${status.subtitle})`
       : unavailableItems.length
         ? `มีเมนูที่หมดชั่วคราว: ${unavailableItems
             .map((entry) => entry.item.thaiName)
@@ -54,6 +56,9 @@ export default function CheckoutScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
+        <View style={styles.notice}>
+          <ClosedNotice />
+        </View>
         <View style={styles.payment}>
           <Text style={styles.paymentTitle}>ชำระเงินที่ร้าน</Text>
           <Text style={styles.paymentText}>
@@ -132,6 +137,7 @@ export default function CheckoutScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 36 },
+  notice: { marginBottom: 12 },
   payment: {
     padding: 17,
     borderRadius: 18,

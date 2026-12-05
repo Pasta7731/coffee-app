@@ -6,13 +6,14 @@ A mobile app for a neighbourhood coffee shop. Customers browse the menu, customi
 
 **Customers**
 - Home screen with today's open/closed status and the full weekly opening hours
-- Menu by category (coffee, non-coffee, bakery); sold-out items are disabled
+- Menu by category (coffee, non-coffee, bakery) with photos; sold-out items are disabled
+- Customers can fill the cart while the shop is closed; only checkout waits for opening time
 - Drink options with prices: size, sweetness and toppings
 - Cart with live totals (base price + options × quantity)
 - Checkout with dine-in or takeaway choice; pay at the counter
 
 **Shop owner** (`/owner`, owner role only)
-- Pause and resume orders
+- Open or close the shop manually, or follow the weekly hours
 - Hide or show menu items instantly
 
 ## Tech stack

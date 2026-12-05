@@ -5,24 +5,26 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 /** Thai title and subtitle for the shop's current status. */
 export function useShopStatusText() {
-  const { hours, now, isOpen, withinHours } = useShop();
+  const { hours, now, isOpen, withinHours, openMode } = useShop();
   if (isOpen) {
     return {
-      title: `เปิดรับออเดอร์ · ปิด ${hoursFor(hours, now).close}`,
+      title: withinHours
+        ? `เปิดรับออเดอร์ · ปิด ${hoursFor(hours, now).close}`
+        : "เปิดรับออเดอร์",
       subtitle: "รับเครื่องดื่มได้ใน 10–15 นาที",
     };
   }
-  if (withinHours) {
+  if (openMode === "closed") {
     return {
-      title: "ปิดรับออเดอร์ชั่วคราว",
-      subtitle: "ร้านหยุดรับออเดอร์สักครู่ ดูเมนูไว้ก่อนได้",
+      title: "ร้านปิดชั่วคราว",
+      subtitle: "เลือกเมนูใส่ตะกร้าไว้ก่อนได้ สั่งได้เมื่อร้านเปิด",
     };
   }
   const next = nextOpening(hours, now);
   return {
     title: "ร้านปิดแล้ว",
     subtitle: next
-      ? `เปิดรับอีกครั้ง${formatNextOpening(next)}`
+      ? `เปิดอีกครั้ง${formatNextOpening(next)}`
       : "ยังไม่มีกำหนดเปิดร้าน",
   };
 }
@@ -43,13 +45,26 @@ export function ShopStatusCard({ onPress }: ShopStatusCardProps) {
         pressed && styles.pressed,
       ]}
     >
-      <Text style={styles.icon}>{isOpen ? "◷" : "◌"}</Text>
+      <View style={[styles.dot, !isOpen && styles.dotClosed]} />
       <View style={styles.body}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{subtitle}</Text>
       </View>
       {onPress && <Text style={styles.chevron}>›</Text>}
     </Pressable>
+  );
+}
+
+/** Small banner shown on menu, cart and checkout while the shop is closed. */
+export function ClosedNotice() {
+  const { isOpen } = useShop();
+  const { title, subtitle } = useShopStatusText();
+  if (isOpen) return null;
+  return (
+    <View style={styles.notice}>
+      <Text style={styles.noticeTitle}>{title}</Text>
+      <Text style={styles.subtitle}>{subtitle}</Text>
+    </View>
   );
 }
 
@@ -62,9 +77,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   pressed: { opacity: 0.8 },
-  icon: { fontSize: 27, color: colors.primary },
+  dot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: colors.primary,
+  },
+  dotClosed: { backgroundColor: colors.muted },
   body: { flex: 1 },
   title: { color: colors.ink, fontWeight: "800", fontSize: 17 },
   subtitle: { color: colors.muted, marginTop: 4 },
   chevron: { color: colors.primary, fontSize: 28 },
+  notice: { padding: 14, borderRadius: 14, backgroundColor: colors.closed },
+  noticeTitle: { color: colors.ink, fontWeight: "800" },
 });

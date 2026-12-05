@@ -1,4 +1,5 @@
 import { ChoiceGroup } from "@/components/ChoiceGroup";
+import { ItemImage } from "@/components/ItemImage";
 import { Button, SectionTitle } from "@/components/ui";
 import { useCart } from "@/context/cart-context";
 import { useShop } from "@/context/shop-context";
@@ -22,7 +23,7 @@ export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = findMenuItem(id);
   const { addItem } = useCart();
-  const { isOpen, isAvailable } = useShop();
+  const { isAvailable } = useShop();
   const [options, setOptions] = useState<DrinkOptions>(defaultDrinkOptions);
 
   if (!item) {
@@ -35,7 +36,6 @@ export default function ItemScreen() {
   }
 
   const available = isAvailable(item.id);
-  const canOrder = available && isOpen;
   const price = unitPrice(item, item.customizable ? options : undefined);
   const setOption = <K extends keyof DrinkOptions>(
     key: K,
@@ -43,16 +43,16 @@ export default function ItemScreen() {
   ) => setOptions((current) => ({ ...current, [key]: value }));
 
   const submit = () => {
-    if (!canOrder) return;
+    if (!available) return;
     addItem(item, item.customizable ? options : undefined);
     router.push("/cart");
   };
 
-  const buttonLabel = !available
-    ? "เมนูนี้หมดชั่วคราว"
-    : !isOpen
-      ? "ร้านยังไม่เปิดรับออเดอร์"
-      : `เพิ่มลงตะกร้า · ${formatBaht(price)}`;
+  // Adding to the cart is allowed even when the shop is closed;
+  // only the final checkout is blocked.
+  const buttonLabel = available
+    ? `เพิ่มลงตะกร้า · ${formatBaht(price)}`
+    : "เมนูนี้หมดชั่วคราว";
 
   return (
     <View style={shared.screen}>
@@ -60,9 +60,7 @@ export default function ItemScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.content}
       >
-        <View style={[styles.hero, { backgroundColor: item.color }]}>
-          <Text style={styles.heroEmoji}>{item.emoji}</Text>
-        </View>
+        <ItemImage item={item} radius={26} style={styles.hero} />
         <Text style={styles.name}>{item.thaiName}</Text>
         <Text style={styles.description}>{item.description}</Text>
         <Text style={[shared.price, styles.price]}>{formatBaht(price)}</Text>
@@ -99,7 +97,7 @@ export default function ItemScreen() {
         )}
 
         <View style={styles.footer}>
-          <Button disabled={!canOrder} label={buttonLabel} onPress={submit} />
+          <Button disabled={!available} label={buttonLabel} onPress={submit} />
         </View>
       </ScrollView>
     </View>
@@ -108,13 +106,7 @@ export default function ItemScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 30 },
-  hero: {
-    height: 190,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  heroEmoji: { fontSize: 86 },
+  hero: { width: "100%", aspectRatio: 4 / 3 },
   name: { fontSize: 27, color: colors.ink, fontWeight: "900", marginTop: 20 },
   description: { color: colors.muted, fontSize: 15, lineHeight: 21, marginTop: 5 },
   price: { fontSize: 19, marginTop: 10 },

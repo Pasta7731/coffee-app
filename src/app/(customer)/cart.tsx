@@ -1,4 +1,5 @@
-import { ItemThumb } from "@/components/ItemThumb";
+import { ItemImage } from "@/components/ItemImage";
+import { ClosedNotice } from "@/components/ShopStatusCard";
 import { Button } from "@/components/ui";
 import { useCart } from "@/context/cart-context";
 import { describeOptions } from "@/data/options";
@@ -33,9 +34,10 @@ export default function CartScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.list}
       >
+        <ClosedNotice />
         {cart.map((entry) => (
           <View key={entry.id} style={[shared.card, styles.row]}>
-            <ItemThumb item={entry.item} />
+            <ItemImage item={entry.item} size={56} />
             <View style={styles.body}>
               <Text style={styles.name}>{entry.item.thaiName}</Text>
               {entry.options && (

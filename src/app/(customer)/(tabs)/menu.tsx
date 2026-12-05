@@ -1,14 +1,13 @@
 import { CartButton } from "@/components/CartButton";
 import { MenuCard } from "@/components/MenuCard";
-import { useShopStatusText } from "@/components/ShopStatusCard";
+import { ClosedNotice } from "@/components/ShopStatusCard";
 import { Chip } from "@/components/ui";
 import { useShop } from "@/context/shop-context";
 import { categoryLabels, menuItems } from "@/data/menu";
-import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import type { MenuCategory } from "@/types";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 type CategoryFilter = MenuCategory | "all";
 
@@ -22,8 +21,7 @@ const filters: { value: CategoryFilter; label: string }[] = [
 
 export default function MenuScreen() {
   const [category, setCategory] = useState<CategoryFilter>("all");
-  const { isOpen, isAvailable } = useShop();
-  const status = useShopStatusText();
+  const { isAvailable } = useShop();
   const filtered =
     category === "all"
       ? menuItems
@@ -49,21 +47,15 @@ export default function MenuScreen() {
             />
           ))}
         </ScrollView>
-        {!isOpen && (
-          <View style={styles.closedBanner}>
-            <Text style={styles.closedTitle}>{status.title}</Text>
-            <Text style={styles.closedText}>
-              {status.subtitle} · ยังดูเมนูสำหรับครั้งหน้าได้
-            </Text>
-          </View>
-        )}
+        <View style={styles.notice}>
+          <ClosedNotice />
+        </View>
         <View style={styles.list}>
           {filtered.map((item) => (
             <MenuCard
               key={item.id}
               item={item}
               available={isAvailable(item.id)}
-              shopOpen={isOpen}
             />
           ))}
         </View>
@@ -76,13 +68,6 @@ export default function MenuScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 100 },
   filters: { gap: 8 },
-  closedBanner: {
-    marginTop: 18,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: colors.closed,
-  },
-  closedTitle: { color: colors.ink, fontWeight: "800" },
-  closedText: { color: colors.muted, marginTop: 4 },
+  notice: { marginTop: 18 },
   list: { marginTop: 20, gap: 12 },
 });

@@ -1,5 +1,5 @@
 import { CartButton } from "@/components/CartButton";
-import { ItemThumb } from "@/components/ItemThumb";
+import { ItemImage } from "@/components/ItemImage";
 import { ShopStatusCard } from "@/components/ShopStatusCard";
 import { SectionTitle } from "@/components/ui";
 import { WeeklyHoursList } from "@/components/WeeklyHoursList";
@@ -18,7 +18,7 @@ const openItem = (item: MenuItem) =>
   router.push({ pathname: "/item/[id]", params: { id: item.id } });
 
 export default function HomeScreen() {
-  const { isOpen, isAvailable } = useShop();
+  const { isAvailable } = useShop();
   const insets = useSafeAreaInsets();
   // Unavailable items are hidden from the home screen.
   const visible = menuItems.filter((item) => isAvailable(item.id));
@@ -56,20 +56,14 @@ export default function HomeScreen() {
               {popular.map((item) => (
                 <Pressable
                   key={item.id}
-                  disabled={!isOpen}
                   onPress={() => openItem(item)}
                   style={({ pressed }) => [
                     shared.card,
                     styles.popularCard,
-                    !isOpen && styles.dimmed,
                     pressed && styles.pressed,
                   ]}
                 >
-                  <View
-                    style={[styles.popularImage, { backgroundColor: item.color }]}
-                  >
-                    <Text style={styles.popularEmoji}>{item.emoji}</Text>
-                  </View>
+                  <ItemImage item={item} radius={0} style={styles.popularImage} />
                   <View style={styles.popularBody}>
                     <Text numberOfLines={1} style={styles.itemName}>
                       {item.thaiName}
@@ -88,16 +82,14 @@ export default function HomeScreen() {
             {newItems.map((item) => (
               <Pressable
                 key={item.id}
-                disabled={!isOpen}
                 onPress={() => openItem(item)}
                 style={({ pressed }) => [
                   shared.card,
                   styles.newCard,
-                  !isOpen && styles.dimmed,
                   pressed && styles.pressed,
                 ]}
               >
-                <ItemThumb item={item} />
+                <ItemImage item={item} size={56} />
                 <View style={styles.newBody}>
                   <Text style={styles.itemName}>{item.thaiName}</Text>
                   <Text numberOfLines={1} style={styles.newDescription}>
@@ -146,8 +138,7 @@ const styles = StyleSheet.create({
   link: { color: colors.primaryDark, fontWeight: "800" },
   popularRow: { flexDirection: "row", gap: 14 },
   popularCard: { flex: 1, borderRadius: 22, overflow: "hidden" },
-  popularImage: { height: 128, alignItems: "center", justifyContent: "center" },
-  popularEmoji: { fontSize: 55 },
+  popularImage: { width: "100%", aspectRatio: 1 },
   popularBody: { padding: 13, gap: 5 },
   itemName: { color: colors.ink, fontSize: 16, fontWeight: "800" },
   newCard: {
@@ -159,6 +150,5 @@ const styles = StyleSheet.create({
   },
   newBody: { flex: 1 },
   newDescription: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  dimmed: { opacity: 0.55 },
   pressed: { opacity: 0.75 },
 });

@@ -1,19 +1,25 @@
-import { ItemThumb } from "@/components/ItemThumb";
+import { ItemImage } from "@/components/ItemImage";
 import { useShopStatusText } from "@/components/ShopStatusCard";
-import { Button, SectionTitle } from "@/components/ui";
+import { Chip, SectionTitle } from "@/components/ui";
 import { WeeklyHoursList } from "@/components/WeeklyHoursList";
 import { useShop } from "@/context/shop-context";
 import { menuItems } from "@/data/menu";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
+import type { OpenMode } from "@/types";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+
+const openModes: { value: OpenMode; label: string }[] = [
+  { value: "auto", label: "ตามเวลาเปิด-ปิด" },
+  { value: "open", label: "เปิดร้าน" },
+  { value: "closed", label: "ปิดร้าน" },
+];
 
 export default function OwnerDashboard() {
   const {
     isOpen,
-    withinHours,
-    ordersPaused,
-    toggleOrdersPaused,
+    openMode,
+    setOpenMode,
     isAvailable,
     toggleAvailability,
   } = useShop();
@@ -35,21 +41,18 @@ export default function OwnerDashboard() {
           <Text style={styles.statusTitle}>{status.title}</Text>
           <Text style={styles.statusText}>
             {isOpen
-              ? "ลูกค้าสามารถสั่งล่วงหน้าได้"
-              : "ลูกค้าจะดูเมนูได้ แต่สั่งไม่ได้"}
+              ? "ลูกค้าสั่งและยืนยันออเดอร์ได้"
+              : "ลูกค้าใส่ตะกร้าได้ แต่ยังยืนยันออเดอร์ไม่ได้"}
           </Text>
-          {!withinHours && (
-            <Text style={styles.statusText}>
-              ตอนนี้อยู่นอกเวลาเปิดร้าน · {status.subtitle}
-            </Text>
-          )}
-          <View style={styles.statusButton}>
-            <Button
-              label={
-                ordersPaused ? "กลับมารับออเดอร์" : "หยุดรับออเดอร์ชั่วคราว"
-              }
-              onPress={toggleOrdersPaused}
-            />
+          <View style={[shared.wrapRow, styles.modes]}>
+            {openModes.map((mode) => (
+              <Chip
+                key={mode.value}
+                label={mode.label}
+                selected={openMode === mode.value}
+                onPress={() => setOpenMode(mode.value)}
+              />
+            ))}
           </View>
         </View>
 
@@ -67,7 +70,7 @@ export default function OwnerDashboard() {
               onPress={() => toggleAvailability(item.id)}
               style={[shared.card, styles.itemRow]}
             >
-              <ItemThumb item={item} size={44} />
+              <ItemImage item={item} size={44} radius={12} />
               <Text style={styles.itemName}>{item.thaiName}</Text>
               <View
                 style={[
@@ -113,7 +116,7 @@ const styles = StyleSheet.create({
     marginTop: 5,
   },
   statusText: { color: colors.muted, marginTop: 5 },
-  statusButton: { marginTop: 17 },
+  modes: { marginTop: 17 },
   sectionHint: { color: colors.muted, marginTop: -7, marginBottom: 12 },
   itemRow: {
     padding: 15,
