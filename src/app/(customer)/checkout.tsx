@@ -6,6 +6,7 @@ import { useShop } from "@/context/shop-context";
 import { describeOptions, diningOptionLabels } from "@/data/options";
 import { formatBaht } from "@/lib/format";
 import { lineTotal } from "@/lib/price";
+import { isValidPhone, normalizePhone, phoneError } from "@/lib/validate";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import type { DiningOption, OptionChoice } from "@/types";
@@ -36,8 +37,8 @@ export default function CheckoutScreen() {
             .map((entry) => entry.item.thaiName)
             .join(", ")} กรุณานำออกจากตะกร้าก่อน`
         : null;
-  const canConfirm =
-    !blocker && !!name.trim() && !!phone.trim() && dining !== null;
+  const phoneOk = isValidPhone(phone);
+  const canConfirm = !blocker && !!name.trim() && phoneOk && dining !== null;
 
   const order = () => {
     if (!canConfirm || !dining) return;
@@ -45,7 +46,10 @@ export default function CheckoutScreen() {
     clearCart();
     router.replace({
       pathname: "/confirmation",
-      params: { name: name.trim(), dining, total: String(orderTotal) },
+      params: {
+        name: name.trim(),
+        phone: normalizePhone(phone),
+        dining, total: String(orderTotal) },
     });
   };
 
@@ -82,6 +86,8 @@ export default function CheckoutScreen() {
           onChangeText={setPhone}
           placeholder="08x-xxx-xxxx"
           keyboardType="phone-pad"
+          maxLength={12}
+          error={phone.trim() && !phoneOk ? phoneError : null}
         />
         <TextField
           label="หมายเหตุเพิ่มเติม (ถ้ามี)"
