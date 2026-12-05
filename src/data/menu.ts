@@ -1,6 +1,6 @@
-import type { MenuCategory, MenuItem } from "@/types";
+import type { MenuCategory, MenuItemDoc } from "@/types";
 
-import { menuImages } from "./menu-images";
+import { drinkOptionGroups } from "./options";
 
 export const categoryLabels: Record<MenuCategory, string> = {
   coffee: "กาแฟ",
@@ -8,7 +8,11 @@ export const categoryLabels: Record<MenuCategory, string> = {
   bakery: "เบเกอรี่",
 };
 
-const items: MenuItem[] = [
+/**
+ * Starting menu. The live menu is in Firestore (menuItems); the owner writes
+ * this list there once with the "ตั้งค่าข้อมูลเริ่มต้น" button.
+ */
+export const seedMenuItems: (MenuItemDoc & { id: string })[] = [
   {
     id: "brown-sugar-latte",
     name: "Brown sugar latte",
@@ -17,7 +21,9 @@ const items: MenuItem[] = [
     price: 75,
     category: "coffee",
     isPopular: true,
-    customizable: true,
+    available: true,
+    sortOrder: 10,
+    optionGroups: drinkOptionGroups,
   },
   {
     id: "iced-matcha",
@@ -27,7 +33,9 @@ const items: MenuItem[] = [
     price: 85,
     category: "non_coffee",
     isPopular: true,
-    customizable: true,
+    available: true,
+    sortOrder: 20,
+    optionGroups: drinkOptionGroups,
   },
   {
     id: "dirty",
@@ -37,7 +45,9 @@ const items: MenuItem[] = [
     price: 85,
     category: "coffee",
     isNew: true,
-    customizable: true,
+    available: true,
+    sortOrder: 30,
+    optionGroups: drinkOptionGroups,
   },
   {
     id: "orange-black",
@@ -47,7 +57,9 @@ const items: MenuItem[] = [
     price: 80,
     category: "coffee",
     isNew: true,
-    customizable: true,
+    available: true,
+    sortOrder: 40,
+    optionGroups: drinkOptionGroups,
   },
   {
     id: "butter-croissant",
@@ -56,7 +68,9 @@ const items: MenuItem[] = [
     description: "อบใหม่ทุกเช้า หอมเนยฝรั่งเศส",
     price: 65,
     category: "bakery",
-    customizable: false,
+    available: true,
+    sortOrder: 50,
+    optionGroups: [],
   },
   {
     id: "banana-bread",
@@ -65,15 +79,9 @@ const items: MenuItem[] = [
     description: "เค้กกล้วยหอมเนื้อนุ่ม วอลนัตกรุบกรอบ",
     price: 70,
     category: "bakery",
-    customizable: false,
+    available: true,
+    sortOrder: 60,
+    optionGroups: [],
   },
 ];
 
-/** Menu items with their photos attached (when a photo exists). */
-export const menuItems: MenuItem[] = items.map((item) => ({
-  ...item,
-  image: menuImages[item.id],
-}));
-
-export const findMenuItem = (id: string | undefined) =>
-  menuItems.find((item) => item.id === id);

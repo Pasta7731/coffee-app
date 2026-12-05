@@ -1,5 +1,5 @@
 import { cartTotal, unitPrice } from "@/lib/price";
-import type { CartItem, DrinkOptions, MenuItem } from "@/types";
+import type { CartItem, MenuItem, OptionSelections } from "@/types";
 import {
   createContext,
   PropsWithChildren,
@@ -10,7 +10,7 @@ import {
 
 type CartContextValue = {
   cart: CartItem[];
-  addItem: (item: MenuItem, options?: DrinkOptions) => void;
+  addItem: (item: MenuItem, selections: OptionSelections) => void;
   updateQuantity: (id: string, change: number) => void;
   clearCart: () => void;
   /** Sum of unitPrice * quantity. */
@@ -20,10 +20,12 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-const cartItemId = (item: MenuItem, options?: DrinkOptions) =>
-  options
-    ? `${item.id}:${options.size}:${options.sweetness}:${options.topping}`
-    : item.id;
+/** Same item with the same choices -> same cart line. */
+const cartItemId = (item: MenuItem, selections: OptionSelections) =>
+  [
+    item.id,
+    ...item.optionGroups.map((group) => selections[group.key] ?? ""),
+  ].join(":");
 
 export function CartProvider({ children }: PropsWithChildren) {
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -31,9 +33,8 @@ export function CartProvider({ children }: PropsWithChildren) {
   const value = useMemo<CartContextValue>(
     () => ({
       cart,
-      addItem: (item, options) => {
-        const drinkOptions = item.customizable ? options : undefined;
-        const id = cartItemId(item, drinkOptions);
+      addItem: (item, selections) => {
+        const id = cartItemId(item, selections);
         setCart((current) =>
           current.some((entry) => entry.id === id)
             ? current.map((entry) =>
@@ -47,8 +48,8 @@ export function CartProvider({ children }: PropsWithChildren) {
                   id,
                   item,
                   quantity: 1,
-                  options: drinkOptions,
-                  unitPrice: unitPrice(item, drinkOptions),
+                  selections,
+                  unitPrice: unitPrice(item, selections),
                 },
               ],
         );

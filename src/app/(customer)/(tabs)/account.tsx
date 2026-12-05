@@ -3,11 +3,22 @@ import { useAuth } from "@/context/auth-context";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function AccountScreen() {
-  const { user, role, setRole } = useAuth();
-  const isOwner = role === "owner";
+  const { user, profile, role, logout } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const isMember = !!user && !user.isGuest;
+
+  const signOut = async () => {
+    setBusy(true);
+    try {
+      await logout();
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <View style={shared.screen}>
@@ -17,46 +28,61 @@ export default function AccountScreen() {
       >
         <View style={[shared.card, styles.profile]}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>☺</Text>
-          </View>
-          <View style={styles.profileBody}>
-            <Text style={styles.name}>{user?.displayName ?? "ผู้เยี่ยมชม"}</Text>
-            <Text style={shared.muted}>
-              {isOwner ? "เจ้าของร้าน" : "ลูกค้า"}
+            <Text style={styles.avatarText}>
+              {(profile?.displayName ?? "?").slice(0, 1)}
             </Text>
           </View>
+          <View style={styles.profileBody}>
+            <Text style={styles.name}>
+              {isMember ? (profile?.displayName ?? "สมาชิก") : "ผู้เยี่ยมชม"}
+            </Text>
+            {isMember ? (
+              <>
+                {profile?.phone ? (
+                  <Text style={shared.muted}>{profile.phone}</Text>
+                ) : null}
+                <Text style={shared.muted}>{user?.email}</Text>
+              </>
+            ) : (
+              <Text style={shared.muted}>ยังไม่ได้เข้าสู่ระบบ</Text>
+            )}
+          </View>
         </View>
-        <Text style={styles.note}>
-          การเข้าสู่ระบบและประวัติการสั่งซื้อจะมาในเวอร์ชันถัดไป
-        </Text>
 
-        {isOwner && (
+        {isMember ? (
           <>
-            <SectionTitle title="สำหรับเจ้าของร้าน" />
-            <Button
-              label="แดชบอร์ดร้าน"
-              onPress={() => router.push("/owner")}
-            />
+            {role === "owner" && (
+              <>
+                <SectionTitle title="สำหรับเจ้าของร้าน" />
+                <Button
+                  label="แดชบอร์ดร้าน"
+                  onPress={() => router.push("/owner")}
+                />
+              </>
+            )}
+            <View style={styles.actions}>
+              <Button
+                variant="secondary"
+                label="ออกจากระบบ"
+                disabled={busy}
+                onPress={signOut}
+              />
+            </View>
           </>
-        )}
-
-        {__DEV__ && (
+        ) : (
           <>
-            <SectionTitle title="สำหรับนักพัฒนา" />
-            <View style={[shared.card, styles.devCard]}>
-              <View style={styles.devText}>
-                <Text style={styles.devTitle}>
-                  โหมดทดสอบ: สลับเป็นเจ้าของร้าน
-                </Text>
-                <Text style={styles.devHint}>
-                  ใช้ทดสอบเท่านั้น จะถูกแทนที่ด้วยระบบเข้าสู่ระบบจริง
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel="โหมดทดสอบ: สลับเป็นเจ้าของร้าน"
-                value={isOwner}
-                onValueChange={(on) => setRole(on ? "owner" : "customer")}
-                trackColor={{ true: colors.primary, false: colors.line }}
+            <Text style={styles.note}>
+              สมัครสมาชิกเพื่อไม่ต้องกรอกชื่อและเบอร์โทรทุกครั้งที่สั่ง
+            </Text>
+            <View style={styles.actions}>
+              <Button
+                label="สมัครสมาชิก"
+                onPress={() => router.push("/register")}
+              />
+              <Button
+                variant="secondary"
+                label="เข้าสู่ระบบ"
+                onPress={() => router.push("/login")}
               />
             </View>
           </>
@@ -77,19 +103,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { fontSize: 28, color: colors.primary },
+  avatarText: { fontSize: 24, fontWeight: "800", color: colors.primaryDark },
   profileBody: { flex: 1, gap: 3 },
   name: { color: colors.ink, fontSize: 19, fontWeight: "800" },
-  note: { color: colors.muted, marginTop: 12, lineHeight: 20 },
-  devCard: {
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    borderStyle: "dashed",
-    borderColor: colors.milkTea,
-  },
-  devText: { flex: 1, gap: 4 },
-  devTitle: { color: colors.ink, fontWeight: "800" },
-  devHint: { color: colors.muted, fontSize: 13 },
+  note: { color: colors.muted, marginTop: 16, lineHeight: 20 },
+  actions: { marginTop: 20, gap: 10 },
 });

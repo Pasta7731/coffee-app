@@ -1,43 +1,53 @@
-// Stored values use English keys. Thai text is only for display (see src/data).
+// Stored values use English keys. Thai text is only for display.
+// These shapes match the Firestore documents (see firestore.rules).
 
-/**
- * A bundled image (the number from require) today; later a download URL
- * string from Firebase Storage / Firestore.
- */
+/** A bundled image (the number from require) or a download URL string. */
 export type MenuImage = number | string;
 
 export type MenuCategory = "coffee" | "non_coffee" | "bakery";
 
-export type MenuItem = {
-  id: string;
+export type OptionChoice = {
+  value: string;
+  label: string;
+  /** Price change in baht when this choice is picked. */
+  priceDelta: number;
+};
+
+/** One customisable group on an item, e.g. size or sweetness. */
+export type OptionGroup = {
+  key: string;
+  label: string;
+  choices: OptionChoice[];
+  /** Value of the choice picked by default. */
+  defaultValue: string;
+};
+
+/** Picked choice per option group key, e.g. { size: "large" }. */
+export type OptionSelections = Record<string, string>;
+
+/** Firestore: menuItems/{id} */
+export type MenuItemDoc = {
   name: string;
   thaiName: string;
   description: string;
   /** Base price in baht, before options. */
   price: number;
   category: MenuCategory;
-  /** Photo of the item; missing until the shop adds one. */
-  image?: MenuImage;
   isNew?: boolean;
   isPopular?: boolean;
-  customizable: boolean;
+  /** Empty for items with no choices (e.g. bakery). */
+  optionGroups: OptionGroup[];
+  /** False when the owner hides the item. */
+  available: boolean;
+  sortOrder: number;
+  /** Download URL, once photos are uploaded. */
+  imageUrl?: string;
 };
 
-export type SizeKey = "regular" | "large";
-export type SweetnessKey = "normal" | "less" | "none";
-export type ToppingKey = "none" | "espresso_shot" | "oat_milk";
-
-export type OptionChoice<K extends string> = {
-  value: K;
-  label: string;
-  /** Price change in baht when this choice is picked. */
-  priceDelta: number;
-};
-
-export type DrinkOptions = {
-  size: SizeKey;
-  sweetness: SweetnessKey;
-  topping: ToppingKey;
+export type MenuItem = Omit<MenuItemDoc, "imageUrl"> & {
+  id: string;
+  /** Photo of the item; missing until the shop adds one. */
+  image?: MenuImage;
 };
 
 export type CartItem = {
@@ -45,8 +55,8 @@ export type CartItem = {
   id: string;
   item: MenuItem;
   quantity: number;
-  /** Only set for customizable items. */
-  options?: DrinkOptions;
+  /** Empty for items without options. */
+  selections: OptionSelections;
   /** Base price plus all option prices, for one unit. */
   unitPrice: number;
 };
@@ -65,12 +75,60 @@ export type DayHours = {
 
 export type WeeklyHours = Record<DayKey, DayHours>;
 
-export type Role = "customer" | "owner";
-
 /** auto = follow weekly hours; open / closed = owner override. */
 export type OpenMode = "auto" | "open" | "closed";
 
+/** Firestore: shop/main */
+export type ShopDoc = {
+  name: string;
+  hours: WeeklyHours;
+  mode: OpenMode;
+};
+
+export type Role = "customer" | "owner";
+
+/** Firestore: users/{uid}. Role can only be changed in the Firebase console. */
+export type UserProfile = {
+  displayName: string;
+  phone: string;
+  role: Role;
+};
+
 export type AppUser = {
   uid: string;
-  displayName: string;
+  /** Signed in anonymously (no account yet). */
+  isGuest: boolean;
+  email: string | null;
+};
+
+export type OrderStatus =
+  | "pending"
+  | "preparing"
+  | "ready"
+  | "completed"
+  | "cancelled";
+
+/** One line of an order, copied from the cart so later menu edits don't change it. */
+export type OrderLine = {
+  itemId: string;
+  thaiName: string;
+  quantity: number;
+  unitPrice: number;
+  /** Thai summary of the chosen options. */
+  optionsText: string;
+};
+
+/** Firestore: orders/{id} (used from the next round; orders are local for now). */
+export type Order = {
+  id: string;
+  customerId: string;
+  customerName: string;
+  phone: string;
+  dining: DiningOption;
+  note: string;
+  lines: OrderLine[];
+  total: number;
+  status: OrderStatus;
+  /** Milliseconds since epoch. */
+  createdAt: number;
 };

@@ -1,24 +1,12 @@
-import {
-  findChoice,
-  sizeOptions,
-  sweetnessOptions,
-  toppingOptions,
-} from "@/data/options";
-import type { CartItem, DrinkOptions, MenuItem } from "@/types";
+import { chosenOptions } from "@/data/options";
+import type { CartItem, MenuItem, OptionSelections } from "@/types";
 
-/** Price change from the chosen options. */
-export function optionsPrice(options: DrinkOptions): number {
-  return (
-    findChoice(sizeOptions, options.size).priceDelta +
-    findChoice(sweetnessOptions, options.sweetness).priceDelta +
-    findChoice(toppingOptions, options.topping).priceDelta
+/** Price of one unit: base price plus the price of every chosen option. */
+export function unitPrice(item: MenuItem, selections: OptionSelections): number {
+  return chosenOptions(item, selections).reduce(
+    (sum, choice) => sum + (choice?.priceDelta ?? 0),
+    item.price,
   );
-}
-
-/** Price of one unit: base price plus all option prices. */
-export function unitPrice(item: MenuItem, options?: DrinkOptions): number {
-  if (!item.customizable || !options) return item.price;
-  return item.price + optionsPrice(options);
 }
 
 export function lineTotal(entry: CartItem): number {

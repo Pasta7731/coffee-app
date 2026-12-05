@@ -40,9 +40,9 @@ export default function CartScreen() {
             <ItemImage item={entry.item} size={56} />
             <View style={styles.body}>
               <Text style={styles.name}>{entry.item.thaiName}</Text>
-              {entry.options && (
+              {entry.item.optionGroups.length > 0 && (
                 <Text style={styles.options}>
-                  {describeOptions(entry.options)}
+                  {describeOptions(entry.item, entry.selections)}
                 </Text>
               )}
               <Text style={styles.unit}>

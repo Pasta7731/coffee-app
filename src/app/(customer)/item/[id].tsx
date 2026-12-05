@@ -2,49 +2,50 @@ import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { ItemImage } from "@/components/ItemImage";
 import { Button, SectionTitle } from "@/components/ui";
 import { useCart } from "@/context/cart-context";
-import { useShop } from "@/context/shop-context";
-import { findMenuItem } from "@/data/menu";
-import {
-  defaultDrinkOptions,
-  sizeOptions,
-  sweetnessOptions,
-  toppingOptions,
-} from "@/data/options";
+import { useMenu } from "@/context/menu-context";
+import { defaultSelections } from "@/data/options";
 import { formatBaht } from "@/lib/format";
 import { unitPrice } from "@/lib/price";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
-import type { DrinkOptions } from "@/types";
+import type { OptionSelections } from "@/types";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 
 export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const item = findMenuItem(id);
+  const { findItem, loading } = useMenu();
+  const item = findItem(id);
   const { addItem } = useCart();
-  const { isAvailable } = useShop();
-  const [options, setOptions] = useState<DrinkOptions>(defaultDrinkOptions);
+  // Only the groups the customer changed; the rest use each group's default.
+  const [picked, setPicked] = useState<OptionSelections>({});
 
   if (!item) {
     return (
       <View style={[shared.screen, styles.missing]}>
-        <Text style={styles.missingTitle}>ไม่พบเมนูนี้</Text>
-        <Button label="กลับไปที่เมนู" onPress={() => router.replace("/menu")} />
+        {loading ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <>
+            <Text style={styles.missingTitle}>ไม่พบเมนูนี้</Text>
+            <Button
+              label="กลับไปที่เมนู"
+              onPress={() => router.replace("/menu")}
+            />
+          </>
+        )}
       </View>
     );
   }
 
-  const available = isAvailable(item.id);
-  const price = unitPrice(item, item.customizable ? options : undefined);
-  const setOption = <K extends keyof DrinkOptions>(
-    key: K,
-    value: DrinkOptions[K],
-  ) => setOptions((current) => ({ ...current, [key]: value }));
+  const selections = { ...defaultSelections(item), ...picked };
+  const available = item.available;
+  const price = unitPrice(item, selections);
 
   const submit = () => {
     if (!available) return;
-    addItem(item, item.customizable ? options : undefined);
+    addItem(item, selections);
     router.push("/cart");
   };
 
@@ -73,28 +74,19 @@ export default function ItemScreen() {
           </View>
         )}
 
-        {item.customizable && available && (
-          <>
-            <SectionTitle title="ขนาดแก้ว" />
-            <ChoiceGroup
-              choices={sizeOptions}
-              value={options.size}
-              onChange={(value) => setOption("size", value)}
-            />
-            <SectionTitle title="ระดับความหวาน" />
-            <ChoiceGroup
-              choices={sweetnessOptions}
-              value={options.sweetness}
-              onChange={(value) => setOption("sweetness", value)}
-            />
-            <SectionTitle title="เพิ่มท็อปปิ้ง" />
-            <ChoiceGroup
-              choices={toppingOptions}
-              value={options.topping}
-              onChange={(value) => setOption("topping", value)}
-            />
-          </>
-        )}
+        {available &&
+          item.optionGroups.map((group) => (
+            <View key={group.key}>
+              <SectionTitle title={group.label} />
+              <ChoiceGroup
+                choices={group.choices}
+                value={selections[group.key] ?? null}
+                onChange={(value) =>
+                  setPicked((current) => ({ ...current, [group.key]: value }))
+                }
+              />
+            </View>
+          ))}
 
         <View style={styles.footer}>
           <Button disabled={!available} label={buttonLabel} onPress={submit} />

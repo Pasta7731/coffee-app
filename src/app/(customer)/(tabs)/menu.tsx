@@ -2,12 +2,13 @@ import { CartButton } from "@/components/CartButton";
 import { MenuCard } from "@/components/MenuCard";
 import { ClosedNotice } from "@/components/ShopStatusCard";
 import { Chip } from "@/components/ui";
-import { useShop } from "@/context/shop-context";
-import { categoryLabels, menuItems } from "@/data/menu";
+import { useMenu } from "@/context/menu-context";
+import { categoryLabels } from "@/data/menu";
+import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import type { MenuCategory } from "@/types";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 type CategoryFilter = MenuCategory | "all";
 
@@ -21,11 +22,11 @@ const filters: { value: CategoryFilter; label: string }[] = [
 
 export default function MenuScreen() {
   const [category, setCategory] = useState<CategoryFilter>("all");
-  const { isAvailable } = useShop();
+  const { items, loading, error } = useMenu();
   const filtered =
     category === "all"
-      ? menuItems
-      : menuItems.filter((item) => item.category === category);
+      ? items
+      : items.filter((item) => item.category === category);
 
   return (
     <View style={shared.screen}>
@@ -50,12 +51,19 @@ export default function MenuScreen() {
         <View style={styles.notice}>
           <ClosedNotice />
         </View>
+        {!loading && (error || !items.length) && (
+          <Text style={styles.empty}>
+            {error
+              ? "โหลดเมนูไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"
+              : "ร้านยังไม่ได้เพิ่มเมนู"}
+          </Text>
+        )}
         <View style={styles.list}>
           {filtered.map((item) => (
             <MenuCard
               key={item.id}
               item={item}
-              available={isAvailable(item.id)}
+              available={item.available}
             />
           ))}
         </View>
@@ -70,4 +78,5 @@ const styles = StyleSheet.create({
   filters: { gap: 8 },
   notice: { marginTop: 18 },
   list: { marginTop: 20, gap: 12 },
+  empty: { color: colors.muted, textAlign: "center", marginTop: 40 },
 });

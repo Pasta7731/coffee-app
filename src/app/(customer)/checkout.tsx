@@ -1,7 +1,9 @@
 import { ChoiceGroup } from "@/components/ChoiceGroup";
 import { ClosedNotice, useShopStatusText } from "@/components/ShopStatusCard";
 import { Button, SectionTitle, TextField } from "@/components/ui";
+import { useAuth } from "@/context/auth-context";
 import { useCart } from "@/context/cart-context";
+import { useMenu } from "@/context/menu-context";
 import { useShop } from "@/context/shop-context";
 import { describeOptions, diningOptionLabels } from "@/data/options";
 import { formatBaht } from "@/lib/format";
@@ -9,25 +11,32 @@ import { lineTotal } from "@/lib/price";
 import { isValidPhone, normalizePhone, phoneError } from "@/lib/validate";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
-import type { DiningOption, OptionChoice } from "@/types";
+import type { DiningOption } from "@/types";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-const diningChoices: OptionChoice<DiningOption>[] = (
-  Object.keys(diningOptionLabels) as DiningOption[]
-).map((value) => ({ value, label: diningOptionLabels[value], priceDelta: 0 }));
+const diningChoices = (Object.keys(diningOptionLabels) as DiningOption[]).map(
+  (value) => ({ value, label: diningOptionLabels[value] }),
+);
 
 export default function CheckoutScreen() {
   const { cart, total, clearCart } = useCart();
-  const { isOpen, isAvailable } = useShop();
+  const { isOpen } = useShop();
+  const { findItem } = useMenu();
+  const { profile } = useAuth();
   const status = useShopStatusText();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  // null = not edited: members see their profile values pre-filled.
+  const [nameInput, setName] = useState<string | null>(null);
+  const [phoneInput, setPhone] = useState<string | null>(null);
+  const name = nameInput ?? profile?.displayName ?? "";
+  const phone = phoneInput ?? profile?.phone ?? "";
   const [note, setNote] = useState("");
   const [dining, setDining] = useState<DiningOption | null>(null);
 
-  const unavailableItems = cart.filter((entry) => !isAvailable(entry.item.id));
+  const unavailableItems = cart.filter(
+    (entry) => findItem(entry.item.id)?.available === false,
+  );
   const blocker = !cart.length
     ? "ตะกร้ายังว่างอยู่"
     : !isOpen
@@ -49,7 +58,9 @@ export default function CheckoutScreen() {
       params: {
         name: name.trim(),
         phone: normalizePhone(phone),
-        dining, total: String(orderTotal) },
+        dining,
+        total: String(orderTotal),
+      },
     });
   };
 
@@ -74,6 +85,17 @@ export default function CheckoutScreen() {
         <ChoiceGroup choices={diningChoices} value={dining} onChange={setDining} />
 
         <SectionTitle title="ข้อมูลผู้รับ" />
+        {profile ? (
+          <Text style={styles.formHint}>กรอกจากบัญชีของคุณแล้ว แก้ไขได้</Text>
+        ) : (
+          <Text style={styles.formHint}>
+            มีบัญชีแล้ว?{" "}
+            <Text style={styles.link} onPress={() => router.push("/login")}>
+              เข้าสู่ระบบ
+            </Text>{" "}
+            เพื่อไม่ต้องกรอกทุกครั้ง
+          </Text>
+        )}
         <TextField
           label="ชื่อสำหรับเรียกเมื่อรับเครื่องดื่ม"
           value={name}
@@ -103,9 +125,9 @@ export default function CheckoutScreen() {
               <Text style={styles.summaryName}>
                 {entry.quantity}× {entry.item.thaiName}
               </Text>
-              {entry.options && (
+              {entry.item.optionGroups.length > 0 && (
                 <Text style={styles.summaryOptions}>
-                  {describeOptions(entry.options)}
+                  {describeOptions(entry.item, entry.selections)}
                 </Text>
               )}
             </View>
@@ -144,6 +166,8 @@ export default function CheckoutScreen() {
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 36 },
   notice: { marginBottom: 12 },
+  formHint: { color: colors.muted, marginTop: -6, marginBottom: 14 },
+  link: { color: colors.primaryDark, fontWeight: "800" },
   payment: {
     padding: 17,
     borderRadius: 18,

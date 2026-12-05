@@ -1,11 +1,16 @@
 import { Chip } from "@/components/ui";
 import { formatPriceDelta } from "@/lib/format";
 import { shared } from "@/theme/styles";
-import type { OptionChoice } from "@/types";
 import { View } from "react-native";
 
+type Choice<K extends string> = {
+  value: K;
+  label: string;
+  priceDelta?: number;
+};
+
 type ChoiceGroupProps<K extends string> = {
-  choices: OptionChoice<K>[];
+  choices: Choice<K>[];
   value: K | null;
   onChange: (value: K) => void;
 };
@@ -21,7 +26,7 @@ export function ChoiceGroup<K extends string>({
       {choices.map((choice) => (
         <Chip
           key={choice.value}
-          label={[choice.label, formatPriceDelta(choice.priceDelta)]
+          label={[choice.label, formatPriceDelta(choice.priceDelta ?? 0)]
             .filter(Boolean)
             .join(" ")}
           selected={value === choice.value}

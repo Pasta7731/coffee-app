@@ -4,8 +4,7 @@ import { ShopStatusCard } from "@/components/ShopStatusCard";
 import { SectionTitle } from "@/components/ui";
 import { WeeklyHoursList } from "@/components/WeeklyHoursList";
 import { useShop } from "@/context/shop-context";
-import { menuItems } from "@/data/menu";
-import { shopName } from "@/data/shop";
+import { useMenu } from "@/context/menu-context";
 import { formatBaht } from "@/lib/format";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
@@ -18,10 +17,11 @@ const openItem = (item: MenuItem) =>
   router.push({ pathname: "/item/[id]", params: { id: item.id } });
 
 export default function HomeScreen() {
-  const { isAvailable } = useShop();
+  const { name } = useShop();
+  const { items } = useMenu();
   const insets = useSafeAreaInsets();
   // Unavailable items are hidden from the home screen.
-  const visible = menuItems.filter((item) => isAvailable(item.id));
+  const visible = items.filter((item) => item.available);
   const popular = visible.filter((item) => item.isPopular);
   const newItems = visible.filter((item) => item.isNew);
 
@@ -33,7 +33,7 @@ export default function HomeScreen() {
           { paddingTop: insets.top + 24 },
         ]}
       >
-        <Text style={styles.brand}>{shopName}.</Text>
+        <Text style={styles.brand}>{name}.</Text>
         <Text style={styles.tagline}>COFFEE & GOOD COMPANY</Text>
         <Text style={styles.hero}>วันดี ๆ เริ่มที่นี่</Text>
         <Text style={styles.heroSub}>กาแฟข้างบ้าน สั่งล่วงหน้าได้ง่าย ๆ</Text>
