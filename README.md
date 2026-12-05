@@ -1,57 +1,50 @@
-# Welcome to your Expo app 👋
+# ร้านละมุน — Coffee App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app for a neighbourhood coffee shop. Customers browse the menu, customise drinks, order ahead and pay at the counter. The shop owner can pause orders and hide sold-out items. The app's interface is in Thai.
 
-## Get started
+## Features
 
-1. Install dependencies
+**Customers**
+- Home screen with today's open/closed status and the full weekly opening hours
+- Menu by category (coffee, non-coffee, bakery); sold-out items are disabled
+- Drink options with prices: size, sweetness and toppings
+- Cart with live totals (base price + options × quantity)
+- Checkout with dine-in or takeaway choice; pay at the counter
 
-   ```bash
-   npm install
-   ```
+**Shop owner** (`/owner`, owner role only)
+- Pause and resume orders
+- Hide or show menu items instantly
 
-2. Start the app
+## Tech stack
 
-   ```bash
-   npx expo start
-   ```
+- [Expo](https://expo.dev) (SDK 58) with React Native and TypeScript
+- [Expo Router](https://docs.expo.dev/router/introduction/) for file-based navigation
+- Planned: Firebase (Auth for sign-in and roles, Firestore for menu, orders and shop status). Today `src/context/auth-context.tsx` is a local stub with a dev-only role switch on the account screen.
 
-In the output, you'll find options to open the app in a
+## Project layout
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+src/app/(customer)/   customer screens (tabs: home, menu, account; item, cart, checkout, confirmation)
+src/app/owner/        owner dashboard (protected by role)
+src/components/       shared UI (ui/Button, Chip, TextField, SectionTitle, MenuCard, CartButton…)
+src/context/          cart, shop (hours, pause, availability) and auth state
+src/data/             menu, drink options and shop hours
+src/lib/              price, hours and formatting helpers
+src/theme/            colour palette and shared styles
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Run it
 
-### Other setup steps
+```bash
+npm install
+npx expo start
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Then open the app in Expo Go, an Android emulator, an iOS simulator or the web browser from the Expo CLI menu.
 
-## Learn more
+Checks:
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
-"# coffee-app" 
+```bash
+npx tsc --noEmit
+npx expo lint
+```

@@ -1,0 +1,172 @@
+import { ChoiceGroup } from "@/components/ChoiceGroup";
+import { Button, SectionTitle, TextField } from "@/components/ui";
+import { useCart } from "@/context/cart-context";
+import { useShop } from "@/context/shop-context";
+import { describeOptions, diningOptionLabels } from "@/data/options";
+import { formatBaht } from "@/lib/format";
+import { lineTotal } from "@/lib/price";
+import { colors } from "@/theme/colors";
+import { shared } from "@/theme/styles";
+import type { DiningOption, OptionChoice } from "@/types";
+import { router } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+
+const diningChoices: OptionChoice<DiningOption>[] = (
+  Object.keys(diningOptionLabels) as DiningOption[]
+).map((value) => ({ value, label: diningOptionLabels[value], priceDelta: 0 }));
+
+export default function CheckoutScreen() {
+  const { cart, total, clearCart } = useCart();
+  const { isOpen, isAvailable } = useShop();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [note, setNote] = useState("");
+  const [dining, setDining] = useState<DiningOption | null>(null);
+
+  const unavailableItems = cart.filter((entry) => !isAvailable(entry.item.id));
+  const blocker = !cart.length
+    ? "ตะกร้ายังว่างอยู่"
+    : !isOpen
+      ? "ร้านยังไม่เปิดรับออเดอร์ตอนนี้"
+      : unavailableItems.length
+        ? `มีเมนูที่หมดชั่วคราว: ${unavailableItems
+            .map((entry) => entry.item.thaiName)
+            .join(", ")} กรุณานำออกจากตะกร้าก่อน`
+        : null;
+  const canConfirm =
+    !blocker && !!name.trim() && !!phone.trim() && dining !== null;
+
+  const order = () => {
+    if (!canConfirm || !dining) return;
+    const orderTotal = total;
+    clearCart();
+    router.replace({
+      pathname: "/confirmation",
+      params: { name: name.trim(), dining, total: String(orderTotal) },
+    });
+  };
+
+  return (
+    <View style={shared.screen}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
+        <View style={styles.payment}>
+          <Text style={styles.paymentTitle}>ชำระเงินที่ร้าน</Text>
+          <Text style={styles.paymentText}>
+            ออเดอร์จะเริ่มทำเมื่อร้านกดรับแล้ว กรุณามารับภายในเวลาที่แจ้ง
+          </Text>
+        </View>
+
+        <SectionTitle title="รับที่ร้านแบบไหน" />
+        <ChoiceGroup choices={diningChoices} value={dining} onChange={setDining} />
+
+        <SectionTitle title="ข้อมูลผู้รับ" />
+        <TextField
+          label="ชื่อสำหรับเรียกเมื่อรับเครื่องดื่ม"
+          value={name}
+          onChangeText={setName}
+          placeholder="เช่น มายด์"
+        />
+        <TextField
+          label="เบอร์ติดต่อ"
+          value={phone}
+          onChangeText={setPhone}
+          placeholder="08x-xxx-xxxx"
+          keyboardType="phone-pad"
+        />
+        <TextField
+          label="หมายเหตุเพิ่มเติม (ถ้ามี)"
+          value={note}
+          onChangeText={setNote}
+          placeholder="เช่น ไม่ใส่นมข้นหวาน"
+        />
+
+        <SectionTitle title="สรุปคำสั่งซื้อ" />
+        {cart.map((entry) => (
+          <View key={entry.id} style={styles.summaryRow}>
+            <View style={styles.summaryText}>
+              <Text style={styles.summaryName}>
+                {entry.quantity}× {entry.item.thaiName}
+              </Text>
+              {entry.options && (
+                <Text style={styles.summaryOptions}>
+                  {describeOptions(entry.options)}
+                </Text>
+              )}
+            </View>
+            <Text style={styles.summaryPrice}>
+              {formatBaht(lineTotal(entry))}
+            </Text>
+          </View>
+        ))}
+        <View style={styles.totalRow}>
+          <Text style={styles.totalLabel}>ยอดรวม</Text>
+          <Text style={[shared.price, styles.total]}>{formatBaht(total)}</Text>
+        </View>
+
+        {blocker && (
+          <View style={styles.blocker}>
+            <Text style={styles.blockerText}>{blocker}</Text>
+          </View>
+        )}
+        <View style={styles.footer}>
+          <Button
+            disabled={!canConfirm}
+            label="ยืนยันและส่งออเดอร์"
+            onPress={order}
+          />
+          {!blocker && !canConfirm && (
+            <Text style={styles.hint}>
+              กรุณาเลือกทานที่ร้านหรือสั่งกลับบ้าน และกรอกชื่อกับเบอร์ติดต่อ
+            </Text>
+          )}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 20, paddingBottom: 36 },
+  payment: {
+    padding: 17,
+    borderRadius: 18,
+    backgroundColor: colors.primarySoft,
+  },
+  paymentTitle: { color: colors.primaryDark, fontWeight: "800" },
+  paymentText: { color: colors.muted, marginTop: 5, lineHeight: 20 },
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+    marginBottom: 10,
+  },
+  summaryText: { flex: 1 },
+  summaryName: { color: colors.ink },
+  summaryOptions: { color: colors.muted, fontSize: 12, marginTop: 2 },
+  summaryPrice: { color: colors.ink, fontWeight: "700" },
+  totalRow: {
+    borderTopWidth: 1,
+    borderColor: colors.line,
+    marginTop: 7,
+    paddingTop: 15,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  totalLabel: { color: colors.ink, fontSize: 18, fontWeight: "800" },
+  total: { fontSize: 21, fontWeight: "900" },
+  blocker: {
+    marginTop: 20,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: colors.closed,
+  },
+  blockerText: { color: colors.ink, fontWeight: "700" },
+  footer: { marginTop: 30, gap: 10 },
+  hint: { color: colors.muted, fontSize: 13, textAlign: "center" },
+});
