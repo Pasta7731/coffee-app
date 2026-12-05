@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// Laamun Firestore rules. Paste into Firebase console > Firestore > Rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Owner = users/{uid}.role == "owner" (set by hand in the console).
+    function isOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "owner";
+    }
+
+    // Shop info (name, hours, open/closed mode): anyone can read.
+    match /shop/{docId} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // Menu: anyone can read.
+    match /menuItems/{itemId} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+
+    // Customer profiles. New accounts are always "customer";
+    // nobody can change their own role from the app.
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isOwner();
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == "customer";
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+      allow delete: if false;
+    }
+
+    // Orders: the customer who placed it and the owner can read it.
+    match /orders/{orderId} {
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == "pending";
+      allow update: if isOwner();
+      allow delete: if false;
+    }
+  }
+}
