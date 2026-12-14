@@ -41,6 +41,10 @@ export default function CustomerTabsLayout() {
         options={{ title: "เมนู", tabBarIcon: tabIcon("☰") }}
       />
       <Tabs.Screen
+        name="orders"
+        options={{ title: "ออเดอร์", tabBarIcon: tabIcon("🧾") }}
+      />
+      <Tabs.Screen
         name="account"
         options={{ title: "บัญชี", tabBarIcon: tabIcon("☺") }}
       />

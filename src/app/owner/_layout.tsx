@@ -5,7 +5,8 @@ import { Stack } from "expo-router/stack";
 export default function OwnerLayout() {
   return (
     <Stack screenOptions={stackScreenOptions}>
-      <Stack.Screen name="index" options={{ title: "จัดการร้าน" }} />
+      <Stack.Screen name="index" options={{ title: "ออเดอร์วันนี้" }} />
+      <Stack.Screen name="settings" options={{ title: "ตั้งค่าร้าน" }} />
     </Stack>
   );
 }

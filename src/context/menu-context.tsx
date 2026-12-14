@@ -13,6 +13,7 @@ import {
   createContext,
   PropsWithChildren,
   use,
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -71,16 +72,21 @@ export function MenuProvider({ children }: PropsWithChildren) {
     [],
   );
 
+  const findItem = useCallback(
+    (id: string | undefined) => items.find((item) => item.id === id),
+    [items],
+  );
+
   const value = useMemo<MenuContextValue>(
     () => ({
       items,
       loading,
       error,
-      findItem: (id) => items.find((item) => item.id === id),
+      findItem,
       setAvailable: (id, available) =>
         updateDoc(doc(db, "menuItems", id), { available }),
     }),
-    [items, loading, error],
+    [items, loading, error, findItem],
   );
 
   return <MenuContext value={value}>{children}</MenuContext>;

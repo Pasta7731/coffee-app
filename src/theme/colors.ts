@@ -17,6 +17,9 @@ export const colors = {
   muted: "#8A6F5E",
   line: "#EFDFCF",
   closed: "#F3DEDA",
+  /** "Ready" / "paid" green. */
+  ready: "#2E7D4F",
+  readySoft: "#DDF1E4",
   /** Form error text and borders. */
   error: "#B3261E",
   white: "#FFFFFF",

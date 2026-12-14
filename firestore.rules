@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Laamun Firestore rules. Paste into Firebase console > Firestore > Rules.
+// Laamun Firestore rules. Publish with `firebase deploy --only firestore:rules`
+// or paste into Firebase console > Firestore > Rules.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -40,14 +41,82 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Daily order numbers. Each order takes the next number in the same
+    // transaction that creates it; the number only goes up by one, and
+    // restarts at 1 on a new day.
+    match /counters/{counterId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && counterId == "orders"
+        && request.resource.data.keys().hasOnly(["day", "last"])
+        && request.resource.data.last == 1;
+      allow update: if signedIn()
+        && counterId == "orders"
+        && request.resource.data.keys().hasOnly(["day", "last"])
+        && ((request.resource.data.day == resource.data.day
+              && request.resource.data.last == resource.data.last + 1)
+          || (request.resource.data.day > resource.data.day
+              && request.resource.data.last == 1));
+      allow delete: if false;
+    }
+
+    function counterPath() {
+      return /databases/$(database)/documents/counters/orders;
+    }
+
+    // The order's number must be the one the counter moves to in this write.
+    function takesNextNumber(data) {
+      return getAfter(counterPath()).data.last == data.orderNo
+        && getAfter(counterPath()).data.day == data.day
+        && (!exists(counterPath())
+          || get(counterPath()).data != getAfter(counterPath()).data);
+    }
+
+    function validNewOrder(data) {
+      return data.keys().hasOnly([
+          "orderNo", "day", "customerId", "customerName", "phone", "dining",
+          "note", "lines", "total", "status", "paymentMethod", "paid",
+          "createdAt"])
+        && data.customerId == request.auth.uid
+        && data.status == "pending"
+        && data.paid == false
+        && data.paymentMethod in ["counter", "promptpay"]
+        && data.dining in ["dine_in", "takeaway"]
+        && data.customerName is string && data.customerName.size() > 0
+        && data.phone is string && data.phone.size() >= 9
+        && data.note is string && data.note.size() <= 200
+        && data.lines is list && data.lines.size() > 0
+        && data.total is number && data.total > 0
+        && data.createdAt == request.time;
+    }
+
+    // Shop must not be forced closed when the order is placed.
+    // (Opening hours are checked in the app.)
+    function shopNotClosed() {
+      return get(/databases/$(database)/documents/shop/main).data.mode != "closed";
+    }
+
     // Orders: the customer who placed it and the owner can read it.
+    // Customers create them; the owner moves the status and marks cash paid.
+    // A customer can only mark their own unpaid PromptPay order as paid
+    // (mock in-app payment; no real money moves).
     match /orders/{orderId} {
       allow read: if isOwner()
         || (signedIn() && resource.data.customerId == request.auth.uid);
       allow create: if signedIn()
-        && request.resource.data.customerId == request.auth.uid
-        && request.resource.data.status == "pending";
-      allow update: if isOwner();
+        && validNewOrder(request.resource.data)
+        && takesNextNumber(request.resource.data)
+        && shopNotClosed();
+      allow update: if isOwner()
+        || (signedIn()
+          && resource.data.customerId == request.auth.uid
+          && resource.data.paymentMethod == "promptpay"
+          && resource.data.paid == false
+          && resource.data.status != "cancelled"
+          && request.resource.data.paid == true
+          && request.resource.data.paidAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(["paid", "paidAt"]));
       allow delete: if false;
     }
   }

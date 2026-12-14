@@ -1,31 +1,115 @@
-import { ItemImage } from "@/components/ItemImage";
 import { useShopStatusText } from "@/components/ShopStatusCard";
-import { Button, Chip, SectionTitle } from "@/components/ui";
-import { WeeklyHoursList } from "@/components/WeeklyHoursList";
-import { useMenu } from "@/context/menu-context";
+import { OrderLines, PaymentPill, StatusPill } from "@/components/OrderParts";
+import { Button, Chip } from "@/components/ui";
 import { useShop } from "@/context/shop-context";
+import { diningOptionLabels } from "@/data/options";
 import { firebaseErrorMessage } from "@/lib/auth-errors";
+import {
+  formatOrderNo,
+  isActiveOrder,
+  markOrderPaid,
+  setOrderStatus,
+  todayKey,
+  useDayOrders,
+} from "@/services/orders";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
-import type { OpenMode } from "@/types";
+import type { Order, OrderStatus } from "@/types";
+import { router } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-const openModes: { value: OpenMode; label: string }[] = [
-  { value: "auto", label: "ตามเวลาเปิด-ปิด" },
-  { value: "open", label: "เปิดร้าน" },
-  { value: "closed", label: "ปิดร้าน" },
-];
+/** The one main button for each status: what the shop does next. */
+const nextStep: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
+  pending: { to: "preparing", label: "รับออเดอร์ · เริ่มทำ" },
+  preparing: { to: "ready", label: "ทำเสร็จแล้ว · เรียกลูกค้า" },
+  ready: { to: "completed", label: "ลูกค้ารับแล้ว" },
+};
 
-export default function OwnerDashboard() {
-  const { isOpen, openMode, setOpenMode, loading, exists, seedDatabase } =
-    useShop();
-  const { items, setAvailable } = useMenu();
+const timeOf = (millis: number) =>
+  new Date(millis).toLocaleTimeString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+export default function OwnerOrderBoard() {
+  const { isOpen } = useShop();
   const status = useShopStatusText();
+  const [day, setDay] = useState(todayKey);
+  const { data: orders, error } = useDayOrders(day);
+  const [showDone, setShowDone] = useState(false);
+
+  // Keep following "today" if the screen stays open past midnight.
+  const today = todayKey();
+  if (today !== day) setDay(today);
+
+  const active = orders
+    .filter(isActiveOrder)
+    // Oldest first, so the shop works through the queue in order.
+    .sort((a, b) => a.createdAt - b.createdAt);
+  const done = orders.filter((order) => !isActiveOrder(order));
+  const shown = showDone ? done : active;
+
+  return (
+    <View style={shared.screen}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+      >
+        <View
+          style={[
+            styles.statusBar,
+            { backgroundColor: isOpen ? colors.primarySoft : colors.closed },
+          ]}
+        >
+          <Text style={styles.statusText}>{status.title}</Text>
+          <Text
+            accessibilityRole="button"
+            style={styles.link}
+            onPress={() => router.push("/owner/settings")}
+          >
+            ตั้งค่าร้าน
+          </Text>
+        </View>
+
+        <View style={[shared.wrapRow, styles.tabs]}>
+          <Chip
+            label={`ต้องทำ (${active.length})`}
+            selected={!showDone}
+            onPress={() => setShowDone(false)}
+          />
+          <Chip
+            label={`เสร็จแล้ว (${done.length})`}
+            selected={showDone}
+            onPress={() => setShowDone(true)}
+          />
+        </View>
+
+        {error && (
+          <Text style={styles.error}>
+            โหลดออเดอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตหรือสิทธิ์เจ้าของร้าน
+          </Text>
+        )}
+        {!shown.length && (
+          <Text style={styles.empty}>
+            {showDone ? "ยังไม่มีออเดอร์ที่เสร็จวันนี้" : "ยังไม่มีออเดอร์ใหม่"}
+          </Text>
+        )}
+        {shown.map((order) => (
+          <OrderCard key={order.id} order={order} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function OrderCard({ order }: { order: Order }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const next = nextStep[order.status];
+  const active = isActiveOrder(order);
 
-  /** Runs a Firestore write and shows a Thai message if it fails. */
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -39,138 +123,105 @@ export default function OwnerDashboard() {
   };
 
   return (
-    <View style={shared.screen}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-      >
-        {error && <Text style={styles.error}>{error}</Text>}
+    <View
+      style={[
+        shared.card,
+        styles.card,
+        order.status === "pending" && styles.cardNew,
+      ]}
+    >
+      <View style={styles.cardTop}>
+        <Text style={styles.orderNo}>{formatOrderNo(order.orderNo)}</Text>
+        <Text style={shared.muted}>{timeOf(order.createdAt)}</Text>
+      </View>
+      <Text style={styles.customer}>
+        {order.customerName} · {order.phone}
+      </Text>
+      <View style={shared.wrapRow}>
+        <StatusPill status={order.status} />
+        <PaymentPill order={order} />
+        <View style={styles.diningPill}>
+          <Text style={styles.diningText}>{diningOptionLabels[order.dining]}</Text>
+        </View>
+      </View>
 
-        {!loading && !exists && (
-          <View style={[shared.card, styles.seedCard]}>
-            <Text style={styles.seedTitle}>ยังไม่มีข้อมูลร้านในระบบ</Text>
-            <Text style={styles.statusText}>
-              กดปุ่มนี้ครั้งเดียวเพื่อบันทึกเมนูและเวลาเปิด-ปิดเริ่มต้น
+      <View style={styles.lines}>
+        <OrderLines order={order} />
+      </View>
+
+      {error && <Text style={styles.error}>{error}</Text>}
+
+      {active && (
+        <View style={styles.actions}>
+          {next && (
+            <Button
+              label={next.label}
+              disabled={busy}
+              onPress={() => run(() => setOrderStatus(order.id, next.to))}
+            />
+          )}
+          {!order.paid && (
+            <Button
+              variant="secondary"
+              label="รับเงินแล้ว"
+              disabled={busy}
+              onPress={() => run(() => markOrderPaid(order.id))}
+            />
+          )}
+          {(order.status === "pending" || order.status === "preparing") && (
+            <Text
+              accessibilityRole="button"
+              style={styles.cancel}
+              onPress={() => {
+                if (!confirmCancel) return setConfirmCancel(true);
+                run(() => setOrderStatus(order.id, "cancelled"));
+              }}
+            >
+              {confirmCancel ? "แตะอีกครั้งเพื่อยืนยันยกเลิก" : "ยกเลิกออเดอร์"}
             </Text>
-            <View style={styles.modes}>
-              <Button
-                label="ตั้งค่าข้อมูลเริ่มต้น"
-                disabled={busy}
-                onPress={() => run(seedDatabase)}
-              />
-            </View>
-          </View>
-        )}
-
-        <View
-          style={[
-            styles.statusCard,
-            { backgroundColor: isOpen ? colors.primarySoft : colors.closed },
-          ]}
-        >
-          <Text style={styles.statusLabel}>สถานะร้านตอนนี้</Text>
-          <Text style={styles.statusTitle}>{status.title}</Text>
-          <Text style={styles.statusText}>
-            {isOpen
-              ? "ลูกค้าสั่งและยืนยันออเดอร์ได้"
-              : "ลูกค้าใส่ตะกร้าได้ แต่ยังยืนยันออเดอร์ไม่ได้"}
-          </Text>
-          {exists && (
-          <View style={[shared.wrapRow, styles.modes]}>
-            {openModes.map((mode) => (
-              <Chip
-                key={mode.value}
-                label={mode.label}
-                selected={openMode === mode.value}
-                onPress={() => run(() => setOpenMode(mode.value))}
-              />
-            ))}
-          </View>
           )}
         </View>
-
-        <SectionTitle title="เมนูที่ขายวันนี้" />
-        <Text style={styles.sectionHint}>
-          แตะเพื่อซ่อนหรือเปิดขายเมนูนั้นทันที
-        </Text>
-        {items.map((item) => {
-          const active = item.available;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: active }}
-              disabled={busy}
-              onPress={() => run(() => setAvailable(item.id, !active))}
-              style={[shared.card, styles.itemRow]}
-            >
-              <ItemImage item={item} size={44} radius={12} />
-              <Text style={styles.itemName}>{item.thaiName}</Text>
-              <View
-                style={[
-                  styles.pill,
-                  { backgroundColor: active ? colors.primarySoft : colors.closed },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pillText,
-                    { color: active ? colors.primaryDark : colors.muted },
-                  ]}
-                >
-                  {active ? "กำลังขาย" : "ซ่อนอยู่"}
-                </Text>
-              </View>
-            </Pressable>
-          );
-        })}
-
-        <SectionTitle title="เวลาเปิด-ปิด" />
-        <WeeklyHoursList />
-
-        <SectionTitle title="ออเดอร์ล่าสุด" />
-        <View style={[shared.card, styles.order]}>
-          <Text style={styles.itemName}>G-042 · มายด์</Text>
-          <Text style={styles.orderText}>บราวน์ชูการ์ลาเต้ · หวานน้อย</Text>
-          <Text style={[shared.price, styles.orderStatus]}>รอรับออเดอร์</Text>
-        </View>
-      </ScrollView>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 35 },
-  error: {
-    color: colors.error,
-    fontWeight: "700",
-    marginBottom: 12,
-  },
-  seedCard: { padding: 18, marginBottom: 16 },
-  seedTitle: { color: colors.ink, fontSize: 18, fontWeight: "800" },
-  statusCard: { borderRadius: 22, padding: 20 },
-  statusLabel: { color: colors.muted, fontWeight: "700" },
-  statusTitle: {
-    color: colors.ink,
-    fontSize: 25,
-    fontWeight: "900",
-    marginTop: 5,
-  },
-  statusText: { color: colors.muted, marginTop: 5 },
-  modes: { marginTop: 17 },
-  sectionHint: { color: colors.muted, marginTop: -7, marginBottom: 12 },
-  itemRow: {
-    padding: 15,
+  content: { padding: 20, paddingBottom: 40 },
+  statusBar: {
     borderRadius: 16,
+    padding: 14,
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
-    gap: 12,
-    marginBottom: 9,
   },
-  itemName: { color: colors.ink, fontWeight: "800", flex: 1 },
-  pill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99 },
-  pillText: { fontWeight: "800", fontSize: 12 },
-  order: { padding: 16 },
-  orderText: { color: colors.muted, marginTop: 5 },
-  orderStatus: { marginTop: 11 },
+  statusText: { color: colors.ink, fontWeight: "800", flex: 1 },
+  link: { color: colors.primaryDark, fontWeight: "800" },
+  tabs: { marginTop: 16, marginBottom: 14 },
+  empty: { color: colors.muted, textAlign: "center", marginTop: 30 },
+  error: { color: colors.error, fontWeight: "700", marginBottom: 10 },
+  card: { padding: 16, gap: 8, marginBottom: 12 },
+  cardNew: { borderColor: colors.primary, borderWidth: 2 },
+  cardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  orderNo: { color: colors.primary, fontSize: 26, fontWeight: "900" },
+  customer: { color: colors.ink, fontWeight: "700" },
+  diningPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 99,
+    backgroundColor: colors.milkTeaSoft,
+  },
+  diningText: { color: colors.ink, fontWeight: "800", fontSize: 12 },
+  lines: { marginTop: 6 },
+  actions: { gap: 8, marginTop: 8 },
+  cancel: {
+    color: colors.error,
+    textAlign: "center",
+    fontWeight: "700",
+    paddingVertical: 6,
+  },
 });

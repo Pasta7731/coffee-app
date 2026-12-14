@@ -8,10 +8,7 @@ export default function CustomerLayout() {
       <Stack.Screen name="item/[id]" options={{ title: "ปรับแก้วของคุณ" }} />
       <Stack.Screen name="cart" options={{ title: "ตะกร้าของคุณ" }} />
       <Stack.Screen name="checkout" options={{ title: "ยืนยันคำสั่งซื้อ" }} />
-      <Stack.Screen
-        name="confirmation"
-        options={{ headerShown: false, gestureEnabled: false }}
-      />
+      <Stack.Screen name="order/[id]" options={{ title: "ออเดอร์" }} />
     </Stack>
   );
 }

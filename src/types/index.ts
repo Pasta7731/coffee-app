@@ -108,6 +108,9 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+/** counter = pay at the counter; promptpay = in-app QR (mock, no real money). */
+export type PaymentMethod = "counter" | "promptpay";
+
 /** One line of an order, copied from the cart so later menu edits don't change it. */
 export type OrderLine = {
   itemId: string;
@@ -118,9 +121,20 @@ export type OrderLine = {
   optionsText: string;
 };
 
-/** Firestore: orders/{id} (used from the next round; orders are local for now). */
-export type Order = {
-  id: string;
+/** Firestore: counters/orders. Order numbers restart at 1 every day. */
+export type OrderCounterDoc = {
+  /** Local date "YYYY-MM-DD" of the last order. */
+  day: string;
+  /** Number given to the last order that day. */
+  last: number;
+};
+
+/** Firestore: orders/{id} */
+export type OrderDoc = {
+  /** Daily number shown to the customer and the counter, e.g. 7 -> "#007". */
+  orderNo: number;
+  /** Local date "YYYY-MM-DD" the order was placed. */
+  day: string;
   customerId: string;
   customerName: string;
   phone: string;
@@ -129,6 +143,12 @@ export type Order = {
   lines: OrderLine[];
   total: number;
   status: OrderStatus;
-  /** Milliseconds since epoch. */
+  paymentMethod: PaymentMethod;
+  paid: boolean;
+};
+
+export type Order = OrderDoc & {
+  id: string;
+  /** Milliseconds since epoch (estimated until the server confirms). */
   createdAt: number;
 };
