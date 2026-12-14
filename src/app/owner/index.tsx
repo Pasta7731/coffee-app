@@ -15,6 +15,8 @@ import {
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import type { Order, OrderStatus } from "@/types";
+import { loadSlip } from "@/services/slips";
+import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -107,6 +109,7 @@ function OrderCard({ order }: { order: Order }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [slip, setSlip] = useState<string | null>(null);
   const next = nextStep[order.status];
   const active = isActiveOrder(order);
 
@@ -144,6 +147,25 @@ function OrderCard({ order }: { order: Order }) {
           <Text style={styles.diningText}>{diningOptionLabels[order.dining]}</Text>
         </View>
       </View>
+
+      {order.hasSlip && (
+        <Text
+          accessibilityRole="button"
+          style={styles.slipLink}
+          onPress={() =>
+            slip
+              ? setSlip(null)
+              : run(async () => {
+                  const image = await loadSlip(order.id);
+                  if (image) setSlip(image);
+                  else setError("ไม่พบสลิป");
+                })
+          }
+        >
+          {slip ? "ซ่อนสลิป" : "ดูสลิปที่ลูกค้าแนบ"}
+        </Text>
+      )}
+      {slip && <Image source={slip} contentFit="contain" style={styles.slip} />}
 
       <View style={styles.lines}>
         <OrderLines order={order} />
@@ -217,6 +239,13 @@ const styles = StyleSheet.create({
   },
   diningText: { color: colors.ink, fontWeight: "800", fontSize: 12 },
   lines: { marginTop: 6 },
+  slipLink: { color: colors.primaryDark, fontWeight: "800" },
+  slip: {
+    width: "100%",
+    aspectRatio: 3 / 4,
+    borderRadius: 12,
+    backgroundColor: colors.milkTeaSoft,
+  },
   actions: { gap: 8, marginTop: 8 },
   cancel: {
     color: colors.error,

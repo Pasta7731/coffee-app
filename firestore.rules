@@ -116,8 +116,30 @@ service cloud.firestore {
           && request.resource.data.paid == true
           && request.resource.data.paidAt == request.time
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(["paid", "paidAt"]));
+            .hasOnly(["paid", "paidAt", "hasSlip"])
+          && (!("hasSlip" in request.resource.data)
+            || (request.resource.data.hasSlip == true
+              && existsAfter(/databases/$(database)/documents/slips/$(orderId)))));
       allow delete: if false;
+    }
+
+    // Payment slips (optional): a small JPEG saved as text, one per order,
+    // added together with marking a PromptPay order as paid.
+    // The owner and the customer who placed the order can see it.
+    match /slips/{orderId} {
+      allow read: if isOwner()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(["customerId", "image", "createdAt"])
+        && request.resource.data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.customerId
+          == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.paid == false
+        && request.resource.data.image is string
+        && request.resource.data.image.size() < 1000000
+        && request.resource.data.image.matches("data:image/jpeg;base64,.*")
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
     }
   }
 }

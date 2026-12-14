@@ -145,6 +145,8 @@ export type OrderDoc = {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paid: boolean;
+  /** The customer attached a payment slip (stored in slips/{orderId}). */
+  hasSlip?: boolean;
 };
 
 export type Order = OrderDoc & {

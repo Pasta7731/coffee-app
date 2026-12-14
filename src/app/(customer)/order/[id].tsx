@@ -9,15 +9,18 @@ import { Button } from "@/components/ui";
 import { diningOptionLabels } from "@/data/options";
 import { firebaseErrorMessage } from "@/lib/auth-errors";
 import { formatBaht } from "@/lib/format";
-import { formatOrderNo, markOrderPaid, useOrder } from "@/services/orders";
+import { formatOrderNo, useOrder } from "@/services/orders";
+import { confirmPromptPay, pickSlip, type PickedSlip } from "@/services/slips";
 import { colors } from "@/theme/colors";
 import { shared } from "@/theme/styles";
 import type { Order } from "@/types";
+import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -108,12 +111,23 @@ export default function OrderScreen() {
 function PaymentBox({ order }: { order: Order }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [slip, setSlip] = useState<PickedSlip | null>(null);
+
+  const attachSlip = async () => {
+    setError(null);
+    try {
+      const picked = await pickSlip();
+      if (picked) setSlip(picked);
+    } catch {
+      setError("ใช้รูปนี้ไม่ได้ ลองเลือกรูปสลิปอื่น");
+    }
+  };
 
   const confirmPaid = async () => {
     setBusy(true);
     setError(null);
     try {
-      await markOrderPaid(order.id);
+      await confirmPromptPay(order.id, slip);
     } catch (writeError) {
       setError(firebaseErrorMessage(writeError));
     } finally {
@@ -130,6 +144,7 @@ function PaymentBox({ order }: { order: Order }) {
             จ่าย {formatBaht(order.total)} ที่เคาน์เตอร์ตอนรับเครื่องดื่ม
           </Text>
         )}
+        {order.hasSlip && <Text style={styles.payText}>แนบสลิปแล้ว</Text>}
       </View>
     );
   }
@@ -142,6 +157,23 @@ function PaymentBox({ order }: { order: Order }) {
       <Text style={styles.demo}>
         โหมดทดลองสำหรับโปรเจกต์ ไม่มีการตัดเงินจริง
       </Text>
+      {slip ? (
+        <View style={styles.slipRow}>
+          <Image source={slip.dataUri} contentFit="cover" style={styles.slipThumb} />
+          <Text style={styles.slipText}>แนบสลิปแล้ว</Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setSlip(null)}
+          >
+            <Text style={styles.slipRemove}>ลบ</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={attachSlip}>
+          <Text style={styles.slipLink}>＋ แนบสลิป (ไม่บังคับ)</Text>
+        </Pressable>
+      )}
       {error && <Text style={styles.error}>{error}</Text>}
       <View style={styles.payButton}>
         <Button
@@ -182,4 +214,9 @@ const styles = StyleSheet.create({
   demo: { color: colors.muted, fontSize: 12, textAlign: "center" },
   error: { color: colors.error, fontWeight: "700" },
   payButton: { alignSelf: "stretch", marginTop: 6 },
+  slipLink: { color: colors.primaryDark, fontWeight: "800", paddingVertical: 4 },
+  slipRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  slipThumb: { width: 44, height: 60, borderRadius: 6 },
+  slipText: { color: colors.ink, fontWeight: "700" },
+  slipRemove: { color: colors.error, fontWeight: "700" },
 });
