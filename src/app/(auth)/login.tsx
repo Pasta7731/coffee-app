@@ -1,3 +1,4 @@
+import { goBackOrHome } from "@/lib/navigation";
 import { Button, TextField } from "@/components/ui";
 import { useAuth } from "@/context/auth-context";
 import { firebaseErrorMessage } from "@/lib/auth-errors";
@@ -19,7 +20,7 @@ export default function LoginScreen() {
     setError(null);
     try {
       await login(email.trim(), password);
-      router.back();
+      goBackOrHome();
     } catch (loginError) {
       setError(firebaseErrorMessage(loginError));
     } finally {
